@@ -1,0 +1,8 @@
+{
+  "appId": "com.amn.pdf",
+  "appName": "AMN PDF",
+  "webDir": "www",
+  "android": {
+    "allowMixedContent": true
+  }
+}
