@@ -1,0 +1,920 @@
+<!DOCTYPE html>
+<html lang="fa" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <title>AMN PDF | تبدیل عکس به پی‌دی‌اف</title>
+  <script src="jspdf.umd.min.js"></script>
+  <script>
+    // Fallback فقط در صورتی که فایل مستقیم در مرورگر باز شود
+    if (!window.jspdf) {
+      const s = document.createElement('script');
+      s.src = 'https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js';
+      document.head.appendChild(s);
+    }
+  </script>
+  <style>
+    :root {
+      --bg: #0B0F19;
+      --surface: #151C2C;
+      --surface-2: #1E293B;
+      --border: #263248;
+      --text: #F8FAFC;
+      --muted: #94A3B8;
+      --accent: #3B82F6;
+      --accent-hover: #2563EB;
+      --danger: #EF4444;
+      --danger-hover: #DC2626;
+      --success: #10B981;
+      --radius: 16px;
+    }
+
+    body.light {
+      --bg: #F1F5F9;
+      --surface: #FFFFFF;
+      --surface-2: #F8FAFC;
+      --border: #E2E8F0;
+      --text: #0F172A;
+      --muted: #64748B;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      -webkit-tap-highlight-color: transparent;
+      font-family: system-ui, -apple-system, 'Segoe UI', Tahoma, sans-serif;
+    }
+
+    body {
+      background: var(--bg);
+      color: var(--text);
+      min-height: 100vh;
+      padding-bottom: 96px;
+      transition: background 0.25s, color 0.25s;
+    }
+
+    header {
+      position: sticky;
+      top: 0;
+      z-index: 20;
+      background: rgba(11, 15, 25, 0.88);
+      backdrop-filter: blur(12px);
+      border-bottom: 1px solid var(--border);
+      padding: 12px 16px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+
+    body.light header {
+      background: rgba(255, 255, 255, 0.9);
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .brand-title h1 {
+      font-size: 1.05rem;
+      font-weight: 800;
+      letter-spacing: 0.4px;
+    }
+
+    .brand-title span {
+      font-size: 0.72rem;
+      color: var(--muted);
+      display: block;
+    }
+
+    .header-actions {
+      display: flex;
+      gap: 8px;
+    }
+
+    .icon-btn {
+      width: 40px;
+      height: 40px;
+      border-radius: 12px;
+      border: 1px solid var(--border);
+      background: var(--surface);
+      color: var(--text);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      font-size: 1.1rem;
+      transition: 0.2s;
+    }
+
+    .icon-btn:active {
+      transform: scale(0.94);
+    }
+
+    main {
+      max-width: 760px;
+      margin: 0 auto;
+      padding: 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+    }
+
+    .dropzone {
+      border: 2px dashed var(--accent);
+      background: var(--surface);
+      border-radius: var(--radius);
+      padding: 28px 16px;
+      text-align: center;
+      cursor: pointer;
+      transition: 0.2s;
+    }
+
+    .dropzone.dragover {
+      background: rgba(59, 130, 246, 0.14);
+      transform: scale(0.99);
+    }
+
+    .dropzone-icon {
+      width: 52px;
+      height: 52px;
+      margin: 0 auto 10px;
+      border-radius: 14px;
+      background: rgba(59, 130, 246, 0.14);
+      color: var(--accent);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 1.6rem;
+    }
+
+    .dropzone h2 {
+      font-size: 1rem;
+      margin-bottom: 6px;
+    }
+
+    .dropzone p {
+      font-size: 0.8rem;
+      color: var(--muted);
+    }
+
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 16px;
+    }
+
+    .section-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 12px;
+    }
+
+    .section-head h3 {
+      font-size: 0.95rem;
+      font-weight: 700;
+    }
+
+    .badge {
+      background: rgba(59, 130, 246, 0.16);
+      color: var(--accent);
+      padding: 4px 10px;
+      border-radius: 99px;
+      font-size: 0.78rem;
+      font-weight: 700;
+    }
+
+    .clear-btn {
+      background: transparent;
+      border: none;
+      color: var(--danger);
+      font-size: 0.82rem;
+      font-weight: 600;
+      cursor: pointer;
+    }
+
+    .image-list {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+      gap: 12px;
+    }
+
+    .img-card {
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
+    }
+
+    .img-preview-wrap {
+      position: relative;
+      height: 155px;
+      background: #070A12;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      overflow: hidden;
+    }
+
+    .img-preview-wrap img {
+      max-width: 100%;
+      max-height: 100%;
+      object-fit: contain;
+      transition: transform 0.2s, filter 0.2s;
+    }
+
+    .page-num {
+      position: absolute;
+      top: 8px;
+      right: 8px;
+      background: rgba(11, 15, 25, 0.82);
+      color: #fff;
+      font-size: 0.72rem;
+      font-weight: 700;
+      padding: 3px 8px;
+      border-radius: 8px;
+    }
+
+    .scan-badge {
+      position: absolute;
+      top: 8px;
+      left: 8px;
+      background: var(--accent);
+      color: #fff;
+      font-size: 0.68rem;
+      font-weight: 700;
+      padding: 3px 7px;
+      border-radius: 8px;
+      display: none;
+    }
+
+    .img-card.scanned .scan-badge {
+      display: block;
+    }
+
+    .img-card.scanned img {
+      filter: grayscale(100%) contrast(155%) brightness(105%);
+    }
+
+    .img-tools {
+      display: grid;
+      grid-template-columns: repeat(5, 1fr);
+      border-top: 1px solid var(--border);
+    }
+
+    .tool-btn {
+      background: transparent;
+      border: none;
+      color: var(--text);
+      padding: 9px 0;
+      font-size: 0.9rem;
+      cursor: pointer;
+      transition: 0.15s;
+    }
+
+    .tool-btn:hover {
+      background: rgba(59, 130, 246, 0.12);
+    }
+
+    .tool-btn.active {
+      color: var(--accent);
+      background: rgba(59, 130, 246, 0.15);
+    }
+
+    .tool-btn.del {
+      color: var(--danger);
+    }
+
+    .settings-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 12px;
+    }
+
+    .field {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    .field.full {
+      grid-column: 1 / -1;
+    }
+
+    .field label {
+      font-size: 0.8rem;
+      color: var(--muted);
+      font-weight: 600;
+    }
+
+    .field input[type="text"],
+    .field select {
+      width: 100%;
+      padding: 10px 12px;
+      border-radius: 12px;
+      border: 1px solid var(--border);
+      background: var(--surface-2);
+      color: var(--text);
+      font-size: 0.9rem;
+      outline: none;
+    }
+
+    .field input:focus,
+    .field select:focus {
+      border-color: var(--accent);
+    }
+
+    .toggle-row {
+      grid-column: 1 / -1;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 10px 12px;
+      border-radius: 12px;
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      font-size: 0.85rem;
+    }
+
+    .toggle-row input {
+      width: 18px;
+      height: 18px;
+      accent-color: var(--accent);
+    }
+
+    .bottom-bar {
+      position: fixed;
+      bottom: 0;
+      left: 0;
+      right: 0;
+      padding: 12px 16px calc(12px + env(safe-area-inset-bottom));
+      background: rgba(11, 15, 25, 0.92);
+      backdrop-filter: blur(12px);
+      border-top: 1px solid var(--border);
+      display: flex;
+      justify-content: center;
+      z-index: 25;
+    }
+
+    body.light .bottom-bar {
+      background: rgba(255, 255, 255, 0.94);
+    }
+
+    .primary-btn {
+      width: 100%;
+      max-width: 728px;
+      padding: 14px;
+      border-radius: 14px;
+      border: none;
+      background: var(--danger);
+      color: #fff;
+      font-size: 1rem;
+      font-weight: 800;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      box-shadow: 0 8px 20px rgba(239, 68, 68, 0.28);
+      transition: 0.2s;
+    }
+
+    .primary-btn:disabled {
+      opacity: 0.45;
+      cursor: not-allowed;
+      box-shadow: none;
+    }
+
+    .primary-btn:active:not(:disabled) {
+      transform: scale(0.98);
+    }
+
+    footer {
+      text-align: center;
+      font-size: 0.78rem;
+      color: var(--muted);
+      padding: 8px 0 16px;
+    }
+
+    .toast {
+      position: fixed;
+      top: 74px;
+      left: 50%;
+      transform: translateX(-50%) translateY(-20px);
+      background: var(--surface-2);
+      color: var(--text);
+      border: 1px solid var(--accent);
+      padding: 10px 18px;
+      border-radius: 12px;
+      font-size: 0.85rem;
+      font-weight: 600;
+      opacity: 0;
+      pointer-events: none;
+      transition: 0.25s;
+      z-index: 50;
+      box-shadow: 0 10px 25px rgba(0,0,0,0.35);
+      max-width: 90%;
+      text-align: center;
+    }
+
+    .toast.show {
+      opacity: 1;
+      transform: translateX(-50%) translateY(0);
+    }
+
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(0,0,0,0.65);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+      z-index: 60;
+    }
+
+    .modal-backdrop.open {
+      display: flex;
+    }
+
+    .modal {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 20px;
+      padding: 20px;
+      max-width: 380px;
+      width: 100%;
+      text-align: center;
+    }
+
+    .modal h3 {
+      margin: 12px 0 8px;
+      font-size: 1.1rem;
+    }
+
+    .modal p {
+      font-size: 0.86rem;
+      color: var(--muted);
+      line-height: 1.7;
+      margin-bottom: 16px;
+    }
+
+    .modal-btn {
+      width: 100%;
+      padding: 11px;
+      border-radius: 12px;
+      border: none;
+      background: var(--accent);
+      color: #fff;
+      font-weight: 700;
+      cursor: pointer;
+    }
+
+    @media (max-width: 480px) {
+      .settings-grid {
+        grid-template-columns: 1fr;
+      }
+    }
+  </style>
+</head>
+<body>
+
+  <header>
+    <div class="brand">
+      <!-- لوگوی اختصاصی AMN PDF -->
+      <svg width="42" height="42" viewBox="0 0 64 64" fill="none" xmlns="http://www.w3.org/2000/svg">
+        <rect width="64" height="64" rx="16" fill="url(#amnGrad)"/>
+        <path d="M18 13H38L47 22V50C47 51.6569 45.6569 53 44 53H18C16.3431 53 15 51.6569 15 50V16C15 14.3431 16.3431 13 18 13Z" fill="#0B0F19" fill-opacity="0.9"/>
+        <path d="M38 13V22H47L38 13Z" fill="#60A5FA"/>
+        <text x="31" y="37" text-anchor="middle" fill="#FFFFFF" font-family="Arial, sans-serif" font-weight="900" font-size="11.5" letter-spacing="0.6">AMN</text>
+        <rect x="21" y="43" width="20" height="4" rx="2" fill="#EF4444"/>
+        <defs>
+          <linearGradient id="amnGrad" x1="0" y1="0" x2="64" y2="64" gradientUnits="userSpaceOnUse">
+            <stop stop-color="#3B82F6"/>
+            <stop offset="1" stop-color="#1D4ED8"/>
+          </linearGradient>
+        </defs>
+      </svg>
+      <div class="brand-title">
+        <h1>AMN PDF</h1>
+        <span>تبدیل سریع و آفلاین عکس به PDF</span>
+      </div>
+    </div>
+
+    <div class="header-actions">
+      <button class="icon-btn" id="themeBtn" title="تغییر تم">☀️</button>
+      <button class="icon-btn" id="aboutBtn" title="درباره AMN">ℹ️</button>
+    </div>
+  </header>
+
+  <main>
+    <div class="dropzone" id="dropzone">
+      <input type="file" id="fileInput" accept="image/jpeg,image/png,image/webp" multiple hidden />
+      <div class="dropzone-icon">📷</div>
+      <h2>انتخاب عکس از گالری یا کشیدن به اینجا</h2>
+      <p>پشتیبانی از JPG، PNG و WEBP — پردازش ۱۰۰٪ آفلاین روی دستگاه</p>
+    </div>
+
+    <section class="card" id="imagesSection" style="display:none;">
+      <div class="section-head">
+        <div style="display:flex;align-items:center;gap:8px;">
+          <h3>صفحات انتخاب‌شده</h3>
+          <span class="badge" id="countBadge">0 عکس</span>
+        </div>
+        <button class="clear-btn" id="clearAllBtn">حذف همه</button>
+      </div>
+      <div class="image-list" id="imageList"></div>
+    </section>
+
+    <section class="card">
+      <div class="section-head">
+        <h3>تنظیمات خروجی PDF</h3>
+      </div>
+      <div class="settings-grid">
+        <div class="field full">
+          <label for="fileName">نام فایل خروجی</label>
+          <input type="text" id="fileName" value="AMN_Doc" placeholder="مثلاً: Jazve_Riazi" />
+        </div>
+
+        <div class="field">
+          <label for="pageSize">اندازه صفحه</label>
+          <select id="pageSize">
+            <option value="a4" selected>استاندارد A4</option>
+            <option value="fit">اندازه خود عکس (Fit)</option>
+            <option value="letter">Letter</option>
+          </select>
+        </div>
+
+        <div class="field">
+          <label for="orientation">جهت صفحه</label>
+          <select id="orientation">
+            <option value="auto" selected>خودکار (متناسب با عکس)</option>
+            <option value="p">عمودی (Portrait)</option>
+            <option value="l">افقی (Landscape)</option>
+          </select>
+        </div>
+
+        <div class="field">
+          <label for="margin">حاشیه (Margin)</label>
+          <select id="margin">
+            <option value="0">بدون حاشیه</option>
+            <option value="6" selected>حاشیه کم</option>
+            <option value="14">حاشیه استاندارد</option>
+          </select>
+        </div>
+
+        <div class="field">
+          <label for="quality">کیفیت و حجم فایل</label>
+          <select id="quality">
+            <option value="0.55">کم‌حجم (مناسب ارسال)</option>
+            <option value="0.78" selected>متعادل (پیشنهادی)</option>
+            <option value="0.94">کیفیت بالا</option>
+          </select>
+        </div>
+
+        <label class="toggle-row">
+          <span>درج امضای برند AMN PDF در پایین صفحات</span>
+          <input type="checkbox" id="watermarkToggle" checked />
+        </label>
+      </div>
+    </section>
+
+    <footer>
+      ساخته‌شده با افتخار توسط برند <strong>AMN</strong> • پردازش کاملاً محلی و امن
+    </footer>
+  </main>
+
+  <div class="bottom-bar">
+    <button class="primary-btn" id="generateBtn" disabled>
+      <span>📄 ساخت و ذخیره فایل PDF</span>
+    </button>
+  </div>
+
+  <div class="toast" id="toast"></div>
+
+  <div class="modal-backdrop" id="aboutModal">
+    <div class="modal">
+      <svg width="56" height="56" viewBox="0 0 64 64" fill="none" xmlns="http://www.w3.org/2000/svg">
+        <rect width="64" height="64" rx="16" fill="#2563EB"/>
+        <text x="32" y="38" text-anchor="middle" fill="#FFFFFF" font-family="Arial, sans-serif" font-weight="900" font-size="16">AMN</text>
+      </svg>
+      <h3>AMN PDF — نسخه 1.0</h3>
+      <p>
+        ابزار اختصاصی تبدیل عکس به PDF از مجموعه پروژه‌های برند <strong>AMN</strong>.<br/>
+        تمامی پردازش‌ها بدون نیاز به اینترنت و مستقیماً روی گوشی شما انجام می‌شود.<br/>
+        ارتباط با ما در تلگرام: <strong dir="ltr">@A_Mourdini_N</strong>
+      </p>
+      <button class="modal-btn" id="closeModalBtn">بستن</button>
+    </div>
+  </div>
+
+  <script>
+    const state = {
+      images: [] // { id, src, rotation, scan }
+    };
+
+    const dropzone = document.getElementById('dropzone');
+    const fileInput = document.getElementById('fileInput');
+    const imagesSection = document.getElementById('imagesSection');
+    const imageList = document.getElementById('imageList');
+    const countBadge = document.getElementById('countBadge');
+    const clearAllBtn = document.getElementById('clearAllBtn');
+    const generateBtn = document.getElementById('generateBtn');
+    const themeBtn = document.getElementById('themeBtn');
+    const aboutBtn = document.getElementById('aboutBtn');
+    const aboutModal = document.getElementById('aboutModal');
+    const closeModalBtn = document.getElementById('closeModalBtn');
+    const toastEl = document.getElementById('toast');
+
+    // مدیریت تم
+    if (localStorage.getItem('amn_theme') === 'light') {
+      document.body.classList.add('light');
+      themeBtn.textContent = '🌙';
+    }
+    themeBtn.addEventListener('click', () => {
+      const isLight = document.body.classList.toggle('light');
+      localStorage.setItem('amn_theme', isLight ? 'light' : 'dark');
+      themeBtn.textContent = isLight ? '🌙' : '☀️';
+    });
+
+    // مودال درباره ما
+    aboutBtn.addEventListener('click', () => aboutModal.classList.add('open'));
+    closeModalBtn.addEventListener('click', () => aboutModal.classList.remove('open'));
+    aboutModal.addEventListener('click', (e) => {
+      if (e.target === aboutModal) aboutModal.classList.remove('open');
+    });
+
+    function showToast(msg) {
+      toastEl.textContent = msg;
+      toastEl.classList.add('show');
+      clearTimeout(toastEl._timer);
+      toastEl._timer = setTimeout(() => toastEl.classList.remove('show'), 3000);
+    }
+
+    // انتخاب و کشیدن فایل‌ها
+    dropzone.addEventListener('click', () => fileInput.click());
+    dropzone.addEventListener('dragover', (e) => {
+      e.preventDefault();
+      dropzone.classList.add('dragover');
+    });
+    dropzone.addEventListener('dragleave', () => dropzone.classList.remove('dragover'));
+    dropzone.addEventListener('drop', (e) => {
+      e.preventDefault();
+      dropzone.classList.remove('dragover');
+      handleFiles(e.dataTransfer.files);
+    });
+    fileInput.addEventListener('change', (e) => {
+      handleFiles(e.target.files);
+      fileInput.value = '';
+    });
+
+    function handleFiles(files) {
+      const valid = Array.from(files).filter(f => f.type.startsWith('image/'));
+      if (!valid.length) return showToast('لطفاً فقط فایل تصویری انتخاب کنید.');
+
+      valid.forEach(file => {
+        const reader = new FileReader();
+        reader.onload = (ev) => {
+          state.images.push({
+            id: Date.now() + Math.random(),
+            src: ev.target.result,
+            rotation: 0,
+            scan: false
+          });
+          renderImages();
+        };
+        reader.readAsDataURL(file);
+      });
+    }
+
+    function renderImages() {
+      const count = state.images.length;
+      imagesSection.style.display = count ? 'block' : 'none';
+      countBadge.textContent = `${count} عکس`;
+      generateBtn.disabled = count === 0;
+
+      imageList.innerHTML = '';
+      state.images.forEach((item, index) => {
+        const card = document.createElement('div');
+        card.className = `img-card ${item.scan ? 'scanned' : ''}`;
+        card.innerHTML = `
+          <div class="img-preview-wrap">
+            <span class="page-num">صفحه ${index + 1}</span>
+            <span class="scan-badge">اسکنر</span>
+            <img src="${item.src}" style="transform: rotate(${item.rotation}deg);" alt="page ${index + 1}" />
+          </div>
+          <div class="img-tools">
+            <button class="tool-btn" title="جابه‌جایی به قبل" onclick="moveImg(${index}, -1)">▶</button>
+            <button class="tool-btn" title="جابه‌جایی به بعد" onclick="moveImg(${index}, 1)">◀</button>
+            <button class="tool-btn" title="چرخش ۹۰ درجه" onclick="rotateImg(${index})">↻</button>
+            <button class="tool-btn ${item.scan ? 'active' : ''}" title="فیلتر اسکنر" onclick="toggleScan(${index})">✨</button>
+            <button class="tool-btn del" title="حذف" onclick="removeImg(${index})">✕</button>
+          </div>
+        `;
+        imageList.appendChild(card);
+      });
+    }
+
+    window.moveImg = (index, dir) => {
+      const target = index + dir;
+      if (target < 0 || target >= state.images.length) return;
+      [state.images[index], state.images[target]] = [state.images[target], state.images[index]];
+      renderImages();
+    };
+
+    window.rotateImg = (index) => {
+      state.images[index].rotation = (state.images[index].rotation + 90) % 360;
+      renderImages();
+    };
+
+    window.toggleScan = (index) => {
+      state.images[index].scan = !state.images[index].scan;
+      renderImages();
+    };
+
+    window.removeImg = (index) => {
+      state.images.splice(index, 1);
+      renderImages();
+    };
+
+    clearAllBtn.addEventListener('click', () => {
+      state.images = [];
+      renderImages();
+      showToast('همه عکس‌ها پاک شدند.');
+    });
+
+    // پردازش هر عکس روی Canvas (چرخش + فیلتر اسکنر + فشرده‌سازی)
+    function processImage(item, quality) {
+      return new Promise((resolve, reject) => {
+        const img = new Image();
+        img.onload = () => {
+          const maxDim = quality >= 0.9 ? 2200 : quality >= 0.7 ? 1600 : 1100;
+          let w = img.width;
+          let h = img.height;
+          if (w > maxDim || h > maxDim) {
+            const ratio = Math.min(maxDim / w, maxDim / h);
+            w = Math.round(w * ratio);
+            h = Math.round(h * ratio);
+          }
+
+          const isRotated = item.rotation === 90 || item.rotation === 270;
+          const canvas = document.createElement('canvas');
+          canvas.width = isRotated ? h : w;
+          canvas.height = isRotated ? w : h;
+
+          const ctx = canvas.getContext('2d');
+          ctx.fillStyle = '#FFFFFF';
+          ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+          ctx.save();
+          ctx.translate(canvas.width / 2, canvas.height / 2);
+          ctx.rotate((item.rotation * Math.PI) / 180);
+          ctx.drawImage(img, -w / 2, -h / 2, w, h);
+          ctx.restore();
+
+          if (item.scan) {
+            const imgData = ctx.getImageData(0, 0, canvas.width, canvas.height);
+            const d = imgData.data;
+            for (let i = 0; i < d.length; i += 4) {
+              let lum = 0.299 * d[i] + 0.587 * d[i + 1] + 0.114 * d[i + 2];
+              lum = ((lum - 128) * 1.48) + 136;
+              lum = Math.max(0, Math.min(255, lum));
+              d[i] = d[i + 1] = d[i + 2] = lum;
+            }
+            ctx.putImageData(imgData, 0, 0);
+          }
+
+          resolve({
+            dataUrl: canvas.toDataURL('image/jpeg', quality),
+            width: canvas.width,
+            height: canvas.height
+          });
+        };
+        img.onerror = reject;
+        img.src = item.src;
+      });
+    }
+
+    // ساخت و ذخیره PDF
+    generateBtn.addEventListener('click', async () => {
+      if (!state.images.length) return;
+      if (!window.jspdf || !window.jspdf.jsPDF) {
+        return showToast('موتور ساخت PDF بارگذاری نشده است.');
+      }
+
+      const rawName = (document.getElementById('fileName').value || 'AMN_Doc').trim();
+      const safeName = rawName.replace(/[\\/:*?"<>|]/g, '_') + '.pdf';
+      const pageSize = document.getElementById('pageSize').value;
+      const orientationOpt = document.getElementById('orientation').value;
+      const margin = parseFloat(document.getElementById('margin').value);
+      const quality = parseFloat(document.getElementById('quality').value);
+      const addWatermark = document.getElementById('watermarkToggle').checked;
+
+      generateBtn.disabled = true;
+      generateBtn.innerHTML = '<span>⏳ در حال ساخت PDF...</span>';
+
+      try {
+        const { jsPDF } = window.jspdf;
+        let doc = null;
+
+        for (let i = 0; i < state.images.length; i++) {
+          generateBtn.innerHTML = `<span>⏳ پردازش صفحه ${i + 1} از ${state.images.length}...</span>`;
+          const processed = await processImage(state.images[i], quality);
+
+          const isLandscapeImg = processed.width > processed.height;
+          let orient = orientationOpt === 'auto' ? (isLandscapeImg ? 'l' : 'p') : orientationOpt;
+
+          let format = pageSize;
+          if (pageSize === 'fit') {
+            const pxToMm = 0.264583;
+            format = [processed.width * pxToMm + margin * 2, processed.height * pxToMm + margin * 2];
+            orient = processed.width > processed.height ? 'l' : 'p';
+          }
+
+          if (i === 0) {
+            doc = new jsPDF({ orientation: orient, unit: 'mm', format });
+          } else {
+            doc.addPage(format, orient);
+          }
+
+          const pageW = doc.internal.pageSize.getWidth();
+          const pageH = doc.internal.pageSize.getHeight();
+          const availW = Math.max(10, pageW - margin * 2);
+          const availH = Math.max(10, pageH - margin * 2);
+
+          const imgRatio = processed.width / processed.height;
+          const boxRatio = availW / availH;
+
+          let drawW = availW;
+          let drawH = availH;
+          if (imgRatio > boxRatio) {
+            drawH = availW / imgRatio;
+          } else {
+            drawW = availH * imgRatio;
+          }
+
+          const x = (pageW - drawW) / 2;
+          const y = (pageH - drawH) / 2;
+
+          doc.addImage(processed.dataUrl, 'JPEG', x, y, drawW, drawH, undefined, 'FAST');
+
+          if (addWatermark) {
+            doc.setFontSize(8);
+            doc.setTextColor(150);
+            doc.text('AMN PDF', pageW - 4, pageH - 3, { align: 'right' });
+          }
+        }
+
+        // ذخیره در اپلیکیشن اندروید (Capacitor) یا مرورگر عادی
+        const cap = window.Capacitor;
+        if (cap && cap.Plugins && cap.Plugins.Filesystem) {
+          const base64Data = doc.output('datauristring').split(',')[1];
+          const { Filesystem, Share } = cap.Plugins;
+
+          const saved = await Filesystem.writeFile({
+            path: safeName,
+            data: base64Data,
+            directory: 'CACHE'
+          });
+
+          // تلاش برای ذخیره یک کپی دائمی در پوشه Documents گوشی
+          try {
+            await Filesystem.writeFile({
+              path: `AMN_PDF/${safeName}`,
+              data: base64Data,
+              directory: 'DOCUMENTS',
+              recursive: true
+            });
+          } catch (_) {}
+
+          showToast(`فایل ${safeName} ساخته شد!`);
+
+          if (Share) {
+            await Share.share({
+              title: safeName,
+              text: 'ساخته‌شده با AMN PDF',
+              url: saved.uri,
+              dialogTitle: 'ذخیره یا ارسال فایل PDF'
+            });
+          }
+        } else {
+          doc.save(safeName);
+          showToast(`فایل ${safeName} دانلود شد!`);
+        }
+      } catch (err) {
+        console.error(err);
+        showToast('خطا در ساخت PDF: ' + (err.message || 'دوباره تلاش کنید'));
+      } finally {
+        generateBtn.disabled = false;
+        generateBtn.innerHTML = '<span>📄 ساخت و ذخیره فایل PDF</span>';
+      }
+    });
+  </script>
+</body>
+</html>
