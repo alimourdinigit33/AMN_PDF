@@ -1,4 +1,4 @@
-name: Build AMN PDF APK
+name: Build AMN PDF Release APK
 
 on:
   push:
@@ -35,14 +35,49 @@ jobs:
           npx cap add android
           npx cap sync android
 
-      - name: Build Debug APK
+      - name: Generate App Icon if assets/icon.png exists
+        run: |
+          if [ -f "assets/icon.png" ]; then
+            npx capacitor-assets generate --android --iconBackgroundColor '#2563EB'
+          fi
+
+      - name: Build Unsigned Release APK
         run: |
           cd android
           chmod +x gradlew
-          ./gradlew assembleDebug
+          ./gradlew assembleRelease
 
-      - name: Upload APK
+      - name: Sign Release APK for Myket
+        run: |
+          if [ -n "${{ secrets.KEYSTORE_BASE64 }}" ]; then
+            echo "${{ secrets.KEYSTORE_BASE64 }}" | base64 -d > amn-release.jks
+            KS_PASS="${{ secrets.KEYSTORE_PASSWORD }}"
+            KEY_ALIAS="${{ secrets.KEY_ALIAS }}"
+            KEY_PASS="${{ secrets.KEY_PASSWORD }}"
+          else
+            KS_PASS="AMN_Pdf_Release_2026"
+            KEY_ALIAS="amnkey"
+            KEY_PASS="AMN_Pdf_Release_2026"
+            keytool -genkey -v -keystore amn-release.jks -keyalg RSA -keysize 2048 -validity 10000 \
+              -alias "$KEY_ALIAS" -storepass "$KS_PASS" -keypass "$KEY_PASS" \
+              -dname "CN=AMN PDF, OU=AMN, O=AMN, L=Iran, ST=Iran, C=IR"
+          fi
+
+          BUILD_TOOLS=$(ls -d $ANDROID_HOME/build-tools/* | sort -V | tail -n 1)
+          "$BUILD_TOOLS/zipalign" -v -p 4 \
+            android/app/build/outputs/apk/release/app-release-unsigned.apk \
+            android/app/build/outputs/apk/release/app-release-aligned.apk
+
+          "$BUILD_TOOLS/apksigner" sign \
+            --ks amn-release.jks \
+            --ks-key-alias "$KEY_ALIAS" \
+            --ks-pass "pass:$KS_PASS" \
+            --key-pass "pass:$KEY_PASS" \
+            --out AMN-PDF-Myket-Release.apk \
+            android/app/build/outputs/apk/release/app-release-aligned.apk
+
+      - name: Upload Signed Release APK
         uses: actions/upload-artifact@v4
         with:
-          name: AMN-PDF-APK
-          path: android/app/build/outputs/apk/debug/app-debug.apk
+          name: AMN-PDF-Myket-Release
+          path: AMN-PDF-Myket-Release.apk
